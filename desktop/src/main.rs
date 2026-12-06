@@ -1,5 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 mod commands;
+#[cfg(windows)]
+mod gamepad;
 #[cfg(any(windows, test))]
 mod icon_file;
 #[cfg_attr(not(windows), path = "unix_native.rs")]
@@ -58,6 +60,8 @@ fn main() {
             epic_cover,
             #[cfg(windows)]
             game_icon,
+            #[cfg(windows)]
+            gamepad::controller_state,
             artwork,
             search_backgrounds,
             online_background,

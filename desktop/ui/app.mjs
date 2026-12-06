@@ -1,4 +1,4 @@
-import {importCover,readCover,writeCover} from './custom-cover.mjs';
+import {importCover,readCover,writeCover,readThumbnail,saveThumbnail} from './custom-cover.mjs';
 import {decodeBackground, homeBackground} from './background.mjs';
 import {folderKey,folderName,mergeLinkedShortcuts,unresolvedFolders} from './epic-pending.mjs';
 import {favoritesFirst, filterGames, isFavorite, languageFor, libraryView, mergeSource, words} from './model.mjs';
@@ -11,7 +11,7 @@ function revealSelection(){
  if(!rail.hidden&&!panel.open)rail.querySelector('.sel')?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 function settleRail(){
- if(!railFrame)railFrame=requestAnimationFrame(()=>{railFrame=0;revealSelection()});
+ if(!railFrame)railFrame=requestAnimationFrame(()=>{railFrame=0;revealSelection();prepareShelf()});
 }
 const selectionSize=new ResizeObserver(revealSelection);
 function fitInterface(){
@@ -132,9 +132,10 @@ function coverArt(id){
  if(!artCache.has(key)){
   if(artCache.size>=72)artCache.delete(artCache.keys().next().value);
   const source=steamCover(id),online=onlineArt,game=games.find(g=>g.id===id);
+  const record={id,alias:game?.alias};
   const image=(async()=>{
    const custom=await readCover(id,game?.alias).catch(()=>null);
-   if(custom)return custom;
+   if(custom){record.custom=true;return custom}
    let smallIcon;
    let provider=game?.source;
    if(id.startsWith('steam:'))provider='steam';
@@ -179,37 +180,108 @@ function coverArt(id){
    }
    return smallIcon||null;
   })();
-  artCache.set(key,{id,alias:game?.alias,image});
+  record.image=image;artCache.set(key,record);
  }
  return artCache.get(key).image;
 }
-function showCover(target,art){
- if(!art||!target.isConnected)return;
- const image=new Image();image.alt='';image.draggable=false;
+async function showCover(target,art,valid=()=>target.isConnected){
+ if(!art||!valid())return;
+ const url=art.icon||art,current=target.querySelector('img');
+ if(current?.src===url && current.classList.contains('gameIcon')===!!art.icon)return current;
+ const image=await decodeCover(url);
+ if(!image||!valid())return;
+ image.alt='';image.draggable=false;
  if(art.icon)image.className='gameIcon';
- image.onload=()=>{if(target.contains(image))target.classList.add('hasArt')};
- image.onerror=()=>image.remove();
- image.src=art.icon||art;target.append(image);
+ target.replaceChildren(image);target.classList.add('hasArt');
+ return image;
+}
+const paints=new WeakMap();
+function paintTile(target){
+ const id=target.dataset.art,key=coverCacheKey(id),request=coverArt(id),previous=paints.get(target);
+ if(previous?.request===request)return previous.ready;
+ const state={request};paints.set(target,state);
+ const valid=()=>target.isConnected&&paints.get(target)===state;
+ const game=games.find(g=>g.id===id);
+ const signature=JSON.stringify([game?.source,game?.alias,steamCover(id),onlineArt]);
+ const thumbnail=readThumbnail(id,signature).catch(()=>null);
+ let final=false;
+ const fresh=request.then(async art=>{
+  if(!valid())return;
+  if(!art)art=await thumbnail;
+  if(!valid())return;
+  final=true;
+  if(!art){target.replaceChildren();target.classList.remove('hasArt');return}
+  const image=await showCover(target,art,valid);
+  const record=artCache.get(key);
+  if(image && record?.image===request && !record.custom && !record.thumbnailSaved){
+   record.thumbnailSaved=true;
+   saveThumbnail(id,signature,image,()=>valid()&&artCache.get(key)===record).catch(()=>{});
+  }
+ });
+ const preview=target.classList.contains('hasArt')?Promise.resolve():thumbnail.then(async art=>{
+  if(art && await showCover(target,art,()=>valid()&&!final))return;
+  return fresh;
+ });
+ state.ready=Promise.race([fresh,preview]);
+ return state.ready;
 }
 const observer=new IntersectionObserver(entries=>{
  for(const {isIntersecting,target} of entries)if(isIntersecting){
-   observer.unobserve(target);
-   coverArt(target.dataset.art).then(art=>showCover(target,art));
+  if(target.isConnected)paintTile(target);
  }
 });
-function tile(game,small){
- const b=button('',()=>{
+function tile(game,small,existing){
+ const b=existing||button('',null,small?'tile':'card');
+ b.onclick=()=>{
    if(!small&&editing){toggleFavorite(game);b.setAttribute('aria-pressed',String(isFavorite(game,favorites)));return}
    if(!small){current=game.id;library=false;render(true)}else select(game.id,true);
- },small?'tile':'card');
+ };
  b.dataset.id=game.id;b.ariaLabel=game.name+' · '+platform(game.source);b.style.setProperty('--hue',hue(game.id));
- if(game.alias)b.dataset.alias=game.alias;
+ if(game.alias)b.dataset.alias=game.alias;else delete b.dataset.alias;
  b.setAttribute('aria-haspopup','dialog');
  b.oncontextmenu=e=>{e.preventDefault();editGame(game,b)};
- if(small){b.tabIndex=-1;b.setAttribute('aria-pressed','false')}
- const cover=small?b:el('div','','cover');cover.dataset.art=game.id;cover.dataset.initials=(game.name.match(/[\p{L}\p{N}]+/gu)||[]).slice(0,2).map(w=>[...w][0]).join('').toLocaleUpperCase(lang);observer.observe(cover);
- if(!small){b.append(cover,el('b',game.name),el('small',platform(game.source)));if(editing)b.setAttribute('aria-pressed',String(isFavorite(game,favorites)))}
+ if(small&&!existing){b.tabIndex=-1;b.setAttribute('aria-pressed','false')}
+ const cover=small?b:existing?.firstElementChild||el('div','','cover');
+ cover.dataset.art=game.id;cover.dataset.initials=(game.name.match(/[\p{L}\p{N}]+/gu)||[]).slice(0,2).map(w=>[...w][0]).join('').toLocaleUpperCase(lang);
+ observer.observe(cover);
+ if(!small){
+  if(!existing)b.append(cover,el('b'),el('small'));
+  b.children[1].textContent=game.name;b.children[2].textContent=platform(game.source);
+  if(editing)b.setAttribute('aria-pressed',String(isFavorite(game,favorites)));else b.removeAttribute('aria-pressed');
+ }
  return b;
+}
+function syncTiles(container,list){
+ const small=container===rail,existing=new Map([...container.children].map(b=>[b.dataset.id,b]));
+ list.forEach((g,i)=>{
+  const node=tile(g,small,existing.get(g.id)),at=container.children[i];
+  if(at!==node)container.insertBefore(node,at||null);
+ });
+ while(container.children.length>list.length)container.lastElementChild.remove();
+}
+let preparation,paintDeadline;
+function revealShelf(){
+ if(!rail.parentElement.classList.contains('preparing'))return;
+ rail.parentElement.classList.remove('preparing');clearTimeout(paintDeadline);
+ introduced=true;root.classList.add('entering');setTimeout(()=>root.classList.remove('entering'),650);
+}
+function prepareShelf(completed){
+ if(introduced||rail.hidden)return;
+ const bounds=rail.getBoundingClientRect();
+ const visible=[...rail.children].filter(tile=>{
+  const box=tile.getBoundingClientRect();return box.right>bounds.left&&box.left<bounds.right;
+ });
+ if(!visible.length)return;
+ if(!paintDeadline)paintDeadline=setTimeout(revealShelf,1200);
+ const pending=visible.map(paintTile);
+ if(!saved.rows?.length && firstScan)for(const report of firstReports.values())pending.push(report.ready);
+ if(preparation?.length===pending.length && pending.every((item,i)=>item===preparation[i])){
+  if(completed===preparation)revealShelf();
+  return;
+ }
+ preparation=pending;
+ // Layout may have changed while images decoded. Verify the actual viewport before exposing it.
+ Promise.all(pending).then(()=>{if(preparation===pending)prepareShelf(pending)});
 }
 function liveFavoriteGame(game){
  return games.find(g=>g.id===game.id||g.alias===game.id||g.id===game.alias)||game;
@@ -260,7 +332,7 @@ function select(id,focus=false){
   selected.classList.add('sel');selected.tabIndex=0;selected.setAttribute('aria-pressed','true');
   if(focus)selected.focus({preventScroll:true});
   selectionSize.disconnect();
-  if(!library){selectionSize.observe(selected);revealSelection()}
+  if(!library){selectionSize.observe(selected);revealSelection();prepareShelf()}
  }
  $('#previousGame').disabled=tiles[0]?.id===id;
  $('#nextGame').disabled=tiles.at(-1)?.id===id;
@@ -295,10 +367,7 @@ function render(focus=false){
  $('#homeEmpty h2').textContent=tr(pending.length?'foundEpicFolder':'empty');
  $('#homeEmpty p').textContent=tr(pending.length?'connectHelp':windows?'emptyHelp':'scanHelp');
  $('#addEmpty').textContent=tr(pending.length?'connectEpic':'add');
- if(!introduced&&(games.length||!firstScan)){
-  introduced=true;root.classList.add('entering');setTimeout(()=>root.classList.remove('entering'),650);
- }
- selectionSize.disconnect();rail.replaceChildren(...tiles.map(g=>tile(g,true)));
+ selectionSize.disconnect();syncTiles(rail,tiles);
  if(current)select(current,!library&&!panel.open&&(focus||wasRail));
  if(!games.length){background();$('.counter').textContent=libraryCount(0,pending.length)}
  if(library){
@@ -312,7 +381,7 @@ function render(focus=false){
   if(!panel.open&&active.matches('.filter'))$('.filter[data-key="'+active.dataset.key+'"]').focus({preventScroll:true});
   $('#edit').hidden=filter!=='favorites';$('#edit').textContent=tr(editing?'done':'edit');
   const list=editing?alphabetical:filterGames(games,filter,favorites);
-  grid.replaceChildren(...list.map(g=>tile(g,false)));
+  syncTiles(grid,list);
   const visiblePending=!editing&&(filter==='all'||filter==='epic')?pending:[];
   grid.append(...visiblePending.map(pendingCard));
   $('.empty').hidden=!!(list.length||visiblePending.length);$('.counter').textContent=libraryCount(list.length,visiblePending.length);
@@ -826,22 +895,80 @@ document.addEventListener('keydown',e=>{
  if(e.repeat&&e.key==='Enter'){e.preventDefault();return}if(navigate(e.key==='F10'&&e.shiftKey?'ContextMenu':e.key))e.preventDefault()});
 document.addEventListener('keyup',e=>{if(skipKeys.delete(e.code))e.preventDefault()});
 window.addEventListener('blur',()=>skipKeys.clear());
-let last=new Set(),repeatAt=0;
-setInterval(()=>{
- if(document.hidden||!document.hasFocus()){last.clear();return}
- let pad;try{pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.mapping==='standard')}catch{return}
- if(hasPad!==!!pad){hasPad=!!pad;hints()}if(!pad){last.clear();return}
- const keys=new Set();for(const [n,k] of [[12,'ArrowUp'],[13,'ArrowDown'],[14,'ArrowLeft'],[15,'ArrowRight'],[0,'Enter'],[1,'Escape'],[9,'ContextMenu']])if(pad.buttons[n]?.pressed)keys.add(k);
- const [x,y]=pad.axes;if(Math.abs(x)>.65&&Math.abs(x)>Math.abs(y))keys.add(x<0?'ArrowLeft':'ArrowRight');else if(Math.abs(y)>.65)keys.add(y<0?'ArrowUp':'ArrowDown');
+// Standard Gamepad button index, XInput button flag, and Polar navigation action.
+const padBindings=[[12,1,'ArrowUp'],[13,2,'ArrowDown'],[14,4,'ArrowLeft'],[15,8,'ArrowRight'],
+ [0,4096,'Enter'],[1,8192,'Escape'],[9,16,'ContextMenu']];
+let last=new Set(),repeatAt=0,padEpoch=0,domFocused=document.hasFocus(),blockOnReturn=false;
+const nativeSlot={},browserSlots=[];
+function blockHeldBrowserPads(){
+ for(const slot of browserSlots)if(slot?.held)slot.blocked=true;
+}
+function pausePad(){
+ padEpoch++;last.clear();nativeSlot.blocked=true;blockHeldBrowserPads();
+ if(document.hidden)blockOnReturn=true;
+}
+window.addEventListener('blur',pausePad);
+document.addEventListener('visibilitychange',pausePad);
+
+// Each device rearms on its own neutral sample, even if another WebView snapshot stays frozen.
+function slotButtons(slot,mask){
+ if(mask==null && slot.held!=null)slot.blocked=true;
+ if(mask===0)slot.blocked=false;
+ slot.held=mask;
+ return slot.blocked?0:(mask??0);
+}
+function webButtons(pad){
+ let mask=0;
+ for(const [index,flag] of padBindings)if(pad.buttons[index]?.pressed)mask|=flag;
+ const [x,y]=pad.axes;
+ if(Math.abs(x)>.65&&Math.abs(x)>Math.abs(y))mask|=x<0?4:8;
+ else if(Math.abs(y)>.65)mask|=y<0?1:2;
+ return mask;
+}
+function applyPad(sample){
+ const focused=document.hasFocus();
+ if(domFocused&&!focused)blockHeldBrowserPads();
+ domFocused=focused;
+ const native=sample?.buttons!=null;
+ let connected=native,mask=slotButtons(nativeSlot,sample?.buttons);
+ try{
+  const pads=navigator.getGamepads?.()||[];
+  for(let index=0;index<Math.max(pads.length,browserSlots.length);index++){
+   const pad=pads[index],slot=browserSlots[index]??={};
+   if(pad?.mapping!=='standard'||pad.connected===false){slotButtons(slot,null);continue}
+   connected=true;
+   if(blockOnReturn || (native&&/xinput/i.test(pad.id)))slot.blocked=true;
+   mask|=slotButtons(slot,webButtons(pad));
+  }
+  blockOnReturn=false;
+ }catch{/* XInput still works if the WebView withholds browser gamepads. */}
+ if(hasPad!==connected){hasPad=connected;hints()}
+ const keys=new Set();
+ for(const [,flag,key] of padBindings)if(mask&flag)keys.add(key);
  if(!intro.hidden&&keys.size){
   dismissIntro();
   if(keys.has('Enter')||keys.has('Escape')){last=keys;return}
  }
- for(const k of keys){const fresh=!last.has(k);if(!fresh&&(!k.startsWith('Arrow')||performance.now()<repeatAt))continue;
+ for(const k of keys){
+  const fresh=!last.has(k);
+  if(!fresh&&(!k.startsWith('Arrow')||performance.now()<repeatAt))continue;
   if(k.startsWith('Arrow'))repeatAt=performance.now()+(fresh?380:140);
   if(!navigate(k)&&k==='Enter')document.activeElement.click();
- }last=keys;
-},60);
+ }
+ last=keys;
+}
+async function pollPad(){
+ const epoch=padEpoch;
+ let delay=100;
+ try{
+  const sample=windows&&!document.hidden?await invoke('controller_state').catch(()=>null):null;
+  if(epoch!==padEpoch)return;
+  if(document.hidden||!(sample?.foreground??document.hasFocus())){blockOnReturn=true;pausePad();return}
+  applyPad(sample);
+  if(hasPad)delay=32;
+ }finally{setTimeout(pollPad,delay)}
+}
+setTimeout(pollPad,0);
 localize();render();root.classList.add('ready');setInterval(clock,30000);
 if(windows)invoke('epic_folders',{action:'list'}).then(result=>{
  folders=Array.isArray(result)?result:[];if(modal==='settings'&&section==='sources')settingsBody(true);

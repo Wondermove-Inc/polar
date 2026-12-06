@@ -73,7 +73,7 @@ jobs:
             $result = Start-Process $setup -ArgumentList '/silent','/install' -PassThru -Wait
             if ($result.ExitCode) { throw "WebView2 setup exited with $($result.ExitCode)" }
           }
-      - name: Check Windows text rendering in Edge
+      - name: Check Windows UI rendering and controls in Edge
         if: runner.os == 'Windows'
         shell: bash
         run: |
@@ -94,6 +94,8 @@ jobs:
           curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$POLAR_TEST_URL" -o /dev/null
           node tests/desktop-readability.cjs
           node tests/desktop-game-icons.cjs
+          node tests/desktop-startup-art.cjs
+          node tests/desktop-gamepad.cjs
       - name: Test the native code
         run: cargo test --workspace --release --locked
       - name: Test the library model

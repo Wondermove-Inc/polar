@@ -532,6 +532,8 @@ pub fn window_action(
         "present" => {
             let mode = window.set_fullscreen(enabled);
             window.show().map_err(|e| e.to_string())?;
+            #[cfg(windows)]
+            let _ = window.set_focus();
             window
                 .state::<Data>()
                 .presented

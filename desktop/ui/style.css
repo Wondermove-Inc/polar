@@ -80,8 +80,8 @@ h1{font-weight:600}#homeEmpty{margin:auto 0;padding:20px var(--pad)}.cover{displ
 h1{font-size:clamp(30px,3.55cqw,54px);max-width:min(88%,32ch);line-height:normal;overflow-wrap:anywhere}
 #homeLoading{padding-inline:var(--pad);color:#cfdbde}
 @keyframes polarEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-.ready header,.entering #shelf,.entering #stage{animation:polarEnter .46s ease-out both}
-.entering #shelf{animation-delay:45ms}.entering #stage{animation-delay:85ms}
+.ready header,.ready #stage,.entering #shelf{animation:polarEnter .46s ease-out both}
+.entering #shelf{animation-delay:45ms}
 .noMotion *{animation:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 @media(max-width:800px){.railStep{width:30px;height:30px}#previousGame{left:1px}#nextGame{right:1px}}
@@ -177,3 +177,6 @@ h1{font-size:clamp(30px,3.55cqw,54px);max-width:min(88%,32ch);line-height:normal
 #play[aria-disabled=true]{background:#d9e2e8dc;color:#24343d;cursor:default}
 #launchStatus{margin:4px 0;font-size:.9em;line-height:1.3;color:#eef4f6;text-shadow:0 1px 4px #071018;max-width:65ch;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 #launchStatus.visuallyHidden{position:absolute;width:1px;height:1px;margin:-1px;clip-path:inset(50%);overflow:hidden}
+
+#shelf.preparing{visibility:hidden}
+#shelf.preparing .tile{transition:none}

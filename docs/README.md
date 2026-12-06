@@ -4,7 +4,7 @@ This guide covers the Windows 11 desktop app. For Ubuntu and macOS packages and 
 
 ## Getting started on Windows
 
-1. Run `Polar-1.0.0-rc.24-windows-x64-setup.exe`. The installer uses your Windows user account. If the WebView2 Runtime is missing, the installer directs you to Microsoft’s download page.
+1. Run `Polar-1.0.0-rc.25-windows-x64-setup.exe`. The installer uses your Windows user account. If the WebView2 Runtime is missing, the installer directs you to Microsoft’s download page.
 2. Open **Polar** from the Start menu. Polar shows your saved library while it scans Steam, Epic Games and PC Game Pass. Move through games with the arrow keys, the onscreen arrows, or a controller. Press Enter or the controller’s confirm button to play.
 3. Open **Settings → Game library** to see how many games each launcher found and read scan details. Use **Settings → Startup** to launch Polar at Windows sign-in. Close the settings drawer with **Close**, an outside click, Esc or the controller’s back button.
 4. To update, quit Polar using the button next to Settings, then run the new installer. To uninstall, use **Installed apps** in Windows Settings. Polar stores its user data separately from the installation directory and from your games and saves.
@@ -31,7 +31,9 @@ Favorites appear first on Home and in the library’s All and platform views. On
 
 ## Display and artwork
 
-Polar remembers your window mode. Its startup animation takes about a second. Click or press a key or controller button to skip it. Reduced motion in Polar or Windows skips the animation automatically. Text, tiles and controls scale together on large windows and 4K screens.
+Polar remembers your window mode and the selected game. It keeps small previews of recently displayed game icons on this device so the first row can appear while the launchers scan. A new game can briefly show its initials if artwork is unavailable or slow to load. Click or press a key or controller button to skip the startup animation. Reduced motion in Polar or Windows skips the animation automatically. Text, tiles and controls scale together on large windows and 4K screens.
+
+On Windows, Xbox-compatible controllers can navigate while Polar is the active window, even when the mouse is idle. After switching back from a game, release held controls before making the next selection.
 
 On Windows, Steam and Epic tiles first use a cover you chose. Otherwise Polar looks for the game’s icon in matching Start menu and desktop Internet Shortcuts (`.url`). It can also read Steam’s cached shortcut icon or the icon embedded in an installed Epic game executable. Polar trims transparent margins and fits the visible artwork to the square tile. If a shortcut icon is small, Polar checks for an installed or previously cached cover before enlarging the icon. This works offline. If no usable icon is found, Polar falls back to its usual cover sources.
 

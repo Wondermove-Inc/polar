@@ -20,6 +20,7 @@ const {chromium}=require('playwright');
      if(cmd==='window_action'&&a.action==='present'){window.presentMode=a.enabled;if(mode==='delayed')await new Promise(r=>window.showWindow=r)}
      if(cmd==='discover'){if(mode==='cold')await new Promise(r=>window.addEventListener('scanned',r,{once:true}));return {complete:true,warnings:[],items:a.source==='xbox'?rows:[]}}
      if(cmd==='launch_game')window.launched++;
+     if(mode==='pad'&&cmd==='artwork')await new Promise(resolve=>document.addEventListener('release-art',resolve,{once:true}));
      if(cmd==='get_session')return {phase:'unknown'};
      if(cmd==='epic_folders')return [];
      return null;
@@ -45,6 +46,15 @@ const {chromium}=require('playwright');
    if(mode==='pad'){
     await page.evaluate(()=>window.pad.buttons[0].pressed=true);await page.waitForTimeout(220);
     await page.evaluate(()=>window.pad.buttons[0].pressed=false);
+    assert(await page.locator('#play').isVisible());
+    await page.evaluate(()=>{
+     window.stageRestarts=0;
+     document.querySelector('#stage').addEventListener('animationstart',()=>window.stageRestarts++);
+     document.dispatchEvent(new Event('release-art'));
+    });
+    await page.waitForFunction(()=>!document.querySelector('#shelf').classList.contains('preparing'));
+    await page.waitForTimeout(160);
+    assert.equal(await page.evaluate(()=>window.stageRestarts),0,'revealing the row must not hide and restart the visible game title');
    }
    await intro.waitFor({state:'hidden',timeout:1600});
    if(['cold','warm','delayed'].includes(mode)){

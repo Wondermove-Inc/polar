@@ -8,6 +8,7 @@ Unicode true
 RequestExecutionLevel user
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
+!include "FileFunc.nsh"
 !include "x64.nsh"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\PolarLauncher"
 !define RUNKEY "Software\Microsoft\Windows\CurrentVersion\Run"
@@ -29,6 +30,7 @@ LangString Failed ${LANG_KOREAN} "설치를 완료할 수 없습니다. Polar를
 LangString Failed ${LANG_ENGLISH} "Installation could not finish. Close Polar and run setup again."
 LangString Runtime ${LANG_KOREAN} "Microsoft Edge WebView2 Runtime이 필요합니다. Microsoft 다운로드 페이지를 열까요? 설치 후 Polar 설치 파일을 다시 실행하세요."
 LangString Runtime ${LANG_ENGLISH} "Microsoft Edge WebView2 Runtime is required. Open the Microsoft download page? Run Polar setup again after installing the runtime."
+Var UpdateMode
 
 !macro Guard PREFIX
 Function ${PREFIX}.onInit
@@ -39,6 +41,31 @@ Function ${PREFIX}.onInit
   ${OrIf} $2 == 183
     Abort
   ${EndIf}
+  !if "${PREFIX}" == ""
+    ${GetParameters} $3
+    ClearErrors
+    ${GetOptions} $3 "/POLARUPDATE" $4
+    ${IfNot} ${Errors}
+      StrCpy $UpdateMode 1
+      SetAutoClose true
+      ClearErrors
+      ${GetOptions} $3 "/WAITPID=" $4
+      ${If} ${Errors}
+      ${OrIf} $4 == ""
+        Abort
+      ${EndIf}
+      ; Wait for the old EXE to close before renaming its install directory.
+      System::Call 'kernel32::OpenProcess(i 0x100000, i 0, i r4) p.r0'
+      ${If} $0 P<> 0
+        System::Call 'kernel32::WaitForSingleObject(p r0, i 15000) i.r2'
+        System::Call 'kernel32::CloseHandle(p r0)'
+        ${If} $2 != 0
+          MessageBox MB_OK|MB_ICONEXCLAMATION "$(Running)" /SD IDOK
+          Abort
+        ${EndIf}
+      ${EndIf}
+    ${EndIf}
+  !endif
   System::Call 'kernel32::OpenMutexW(i 0x100000, i 0, w "local.polar.launcher-sim") p.r0'
   ${If} $0 P<> 0
     System::Call 'kernel32::CloseHandle(p r0)'
@@ -125,6 +152,9 @@ failed:
   MessageBox MB_OK|MB_ICONSTOP "$(Failed)" /SD IDOK
   Abort
 done:
+  ${If} $UpdateMode == 1
+    Exec '"$INSTDIR\app\Polar.exe"'
+  ${EndIf}
 SectionEnd
 Section "Uninstall"
   SetShellVarContext current

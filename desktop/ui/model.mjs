@@ -11,11 +11,14 @@ const labels = {
   coverError:['12MB 이하의 JPG, PNG 또는 WebP 사진을 선택하세요.','Choose a JPG, PNG or WebP image up to 12 MB.'],
   savedEdit:['저장했습니다.','Saved.'], moreArtwork:['이미지 주소로 배경 지정','Use a background image URL'],
   previousGame:['이전 게임','Previous game'],nextGame:['다음 게임','Next game'],
+  pageMove:['페이지 이동','Page'],
   epicFolders:['추가한 Epic Games 폴더','Additional Epic Games folders'],addEpicFolder:['Epic 게임 폴더 추가','Add Epic games folder'],
   removeFolder:['폴더 연결 해제','Remove folder'],epicFolderHelp:['각 드라이브의 Epic Games 폴더를 자동으로 확인합니다. 다른 위치에 설치했다면 게임 폴더나 상위 폴더를 추가하세요.','Polar checks the Epic Games folder on each local drive. For other locations, add a game folder or its parent.'],
   games:['게임','Games'], library:['라이브러리','Library'], settings:['설정','Settings'], play:['플레이','Play'],
   display:['화면·언어','Display & language'], sources:['게임 라이브러리','Game library'], system:['시작','Startup'],
   all:['전체','All'], favorites:['즐겨찾기','Favorites'], edit:['목록 편집','Edit list'], done:['편집 완료','Done editing'],
+  hiddenGames:['숨긴 게임','Hidden games'],hideGame:['라이브러리에서 숨기기','Hide from library'],restoreGame:['라이브러리에 다시 표시','Restore to library'],
+  viewHidden:['숨긴 게임 보기','View hidden games'],noVisibleGames:['모든 게임이 숨겨져 있습니다','All games are hidden'],restoreHiddenHelp:['숨긴 게임에서 다시 표시할 게임을 선택하세요.','Choose a hidden game to restore it.'],
   addFavorite:['즐겨찾기에 추가','Add to favorites'], removeFavorite:['즐겨찾기 해제','Remove from favorites'],
   add:['게임 추가','Add game'], change:['변경','Change'], remove:['목록에서 제거','Remove from list'], save:['저장','Save'],
   language:['언어','Language'], motion:['움직임 줄이기','Reduce motion'], fullscreen:['전체 화면','Full screen'],
@@ -48,7 +51,18 @@ const labels = {
   folderChanged:['폴더 상태가 변경되었습니다. 라이브러리에서 다시 선택하세요.','This folder has changed. Select it again in the library.'],
   shortcutInUse:['이 바로가기는 다른 게임 폴더에 연결되어 있습니다.','This shortcut is already connected to another game folder.'],
   epicShortcutOnly:['다른 플랫폼의 바로가기입니다. Epic 게임의 바로가기를 선택하세요.','That shortcut belongs to another platform. Choose this Epic game’s shortcut.'],
-  platformOpen:['원래 런처 열기','Open launcher']
+  platformOpen:['원래 런처 열기','Open launcher'],
+  updates:['업데이트','Updates'],currentVersion:['현재 버전','Current version'],
+  checkUpdate:['다시 확인','Check again'],installUpdate:['{version} 업데이트','Update to {version}'],
+  updateChecking:['새 버전을 확인하고 있습니다.','Checking for updates…'],
+  updateLatest:['최신 버전을 사용 중입니다.','Polar is up to date.'],
+  updateInstalling:['설치 파일을 다운로드하고 검증하는 중입니다.','Downloading and verifying the installer…'],
+  updateOpened:['설치 프로그램에서 업데이트를 마치세요.','Finish the update in the installer.'],
+  updateBusy:['게임을 종료한 뒤 업데이트할 수 있습니다.','Finish your game before updating.'],
+  updateNetwork:['업데이트 서버에 연결할 수 없습니다. 잠시 후 다시 확인하세요.','Could not reach the update server. Try again shortly.'],
+  updateIntegrity:['설치 파일을 검증할 수 없습니다. 다시 다운로드하세요.','Could not verify the installer. Download it again.'],
+  updateChanged:['배포 버전이 변경되었습니다. 새 버전을 다시 확인하세요.','The release changed. Check for updates again.'],
+  updateFailed:['설치 프로그램을 열 수 없습니다.','Could not open the installer.']
 };
 for(const [key,[ko,en]] of Object.entries(labels)){words.ko[key]=ko;words.en[key]=en}
 export function languageFor(tags){return tags.map(tag=>tag.toLowerCase().split('-')[0]).find(tag=>Object.hasOwn(words,tag))||'ko'}

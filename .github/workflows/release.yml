@@ -96,6 +96,9 @@ jobs:
           node tests/desktop-game-icons.cjs
           node tests/desktop-startup-art.cjs
           node tests/desktop-gamepad.cjs
+          node tests/desktop-paging.cjs
+          node tests/desktop-hidden.cjs
+          node tests/desktop-update.cjs
       - name: Test the native code
         run: cargo test --workspace --release --locked
       - name: Test the library model

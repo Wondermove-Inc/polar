@@ -63,6 +63,7 @@ const {chromium}=require('playwright');
  await press(13);assert.equal(await page.evaluate(()=>document.activeElement.textContent),'즐겨찾기에 추가');
  await press(0);assert.equal(await page.evaluate(()=>document.activeElement.textContent),'즐겨찾기 해제');
  await press(0);assert.equal(await page.evaluate(()=>document.activeElement.textContent),'즐겨찾기에 추가');
+ await press(13);assert.equal(await page.evaluate(()=>document.activeElement.textContent),'라이브러리에서 숨기기');
  await press(13);assert.equal(await page.evaluate(()=>document.activeElement.type),'file');
  await press(1);assert(await page.locator('.tile.sel').evaluate(e=>document.activeElement===e));
  await press(0);assert(await page.evaluate(()=>window.started));

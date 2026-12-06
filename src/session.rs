@@ -16,16 +16,46 @@ impl Default for Session {
     }
 }
 #[derive(Default)]
-pub struct Sessions(Mutex<Session>);
+pub struct Sessions(Mutex<LaunchState>);
+#[derive(Default)]
+struct LaunchState {
+    game: Session,
+    updating: bool,
+}
+pub struct UpdateGuard<'a>(&'a Mutex<LaunchState>);
+impl Drop for UpdateGuard<'_> {
+    fn drop(&mut self) {
+        self.0.lock().unwrap().updating = false;
+    }
+}
+impl LaunchState {
+    fn busy(&self) -> bool {
+        self.updating
+            || matches!(
+                self.game.phase.as_str(),
+                "requesting" | "waiting" | "running"
+            )
+    }
+}
 impl Sessions {
+    pub fn start_update(&self) -> Result<UpdateGuard<'_>, String> {
+        let mut session = self.0.lock().unwrap();
+        if session.busy() {
+            return Err("busy".into());
+        }
+        session.updating = true;
+        Ok(UpdateGuard(&self.0))
+    }
+
     pub fn snapshot(&self) -> Session {
-        self.0.lock().unwrap().clone()
+        self.0.lock().unwrap().game.clone()
     }
     pub fn start(&self, id: &str) -> Result<u64, String> {
         let mut s = self.0.lock().unwrap();
-        if matches!(s.phase.as_str(), "requesting" | "waiting" | "running") {
+        if s.busy() {
             return Err("busy".into());
         }
+        let s = &mut s.game;
         s.serial += 1;
         s.id = id.into();
         s.phase = "requesting".into();
@@ -33,8 +63,8 @@ impl Sessions {
     }
     pub fn phase(&self, serial: u64, phase: &str) {
         let mut s = self.0.lock().unwrap();
-        if s.serial == serial {
-            s.phase = phase.into()
+        if s.game.serial == serial {
+            s.game.phase = phase.into()
         }
     }
 }

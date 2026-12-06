@@ -2813,13 +2813,15 @@ dependencies = [
 
 [[package]]
 name = "polar-desktop"
-version = "1.0.0-rc.25"
+version = "1.0.0-rc.26"
 dependencies = [
  "base64 0.22.1",
  "image",
  "polar",
+ "semver",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tauri",
  "tauri-build",
  "tauri-plugin-single-instance",

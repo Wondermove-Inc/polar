@@ -4,10 +4,12 @@ This guide covers the Windows 11 desktop app. For Ubuntu and macOS packages and 
 
 ## Getting started on Windows
 
-1. Run `Polar-1.0.0-rc.25-windows-x64-setup.exe`. The installer uses your Windows user account. If the WebView2 Runtime is missing, the installer directs you to Microsoft’s download page.
+1. Run `Polar-1.0.0-rc.26-windows-x64-setup.exe`. The installer uses your Windows user account. If the WebView2 Runtime is missing, the installer directs you to Microsoft’s download page.
 2. Open **Polar** from the Start menu. Polar shows your saved library while it scans Steam, Epic Games and PC Game Pass. Move through games with the arrow keys, the onscreen arrows, or a controller. Press Enter or the controller’s confirm button to play.
 3. Open **Settings → Game library** to see how many games each launcher found and read scan details. Use **Settings → Startup** to launch Polar at Windows sign-in. Close the settings drawer with **Close**, an outside click, Esc or the controller’s back button.
 4. To update, quit Polar using the button next to Settings, then run the new installer. To uninstall, use **Installed apps** in Windows Settings. Polar stores its user data separately from the installation directory and from your games and saves.
+
+From RC26 onward, **Settings → Updates** checks the official Polar releases. Choose **Update to …** after finishing your game. Polar verifies the download's size and SHA-256 digest. Windows closes Polar, installs the new version, and reopens it at the selected game. On Ubuntu complete the installation in your package installer. On macOS quit Polar, drag the new app from the opened disk image into Applications, and reopen it. RC builds offer newer RCs and stable releases. Stable builds offer stable releases. To move from RC25 to RC26, run the downloaded installer once.
 
 ## Finding games
 
@@ -22,6 +24,10 @@ If a game folder has no usable launch ID, open **Library → Epic Games** and ch
 Choose **Play** on the home screen. The button changes to **Starting…**, then **Running** when Polar detects the game. After a detected game exits, the button returns to **Play**. If a launcher or sign-in screen prevents tracking, Polar briefly shows the status and lets you try again. You can still browse, change settings, or return with Alt+Tab.
 
 Right-click any game to edit its name, cover or background. You can also use Shift+F10, the controller’s menu button, or **…** beside Play. For manually added games, the same editor can change or remove the shortcut.
+
+On Home, press **LB / RB** to page backward or forward by the number of tiles that fit in the window. Holding a shoulder button advances one page per press. Use the D-pad for individual games.
+
+Choose **Hide from library** from a game's menu to hide it from Home, platform lists and Favorites. To restore it, open **Library → Hidden games**, select the game and choose **Restore to library**. If all games are hidden, Home offers a shortcut to that list. Hiding preserves the installation, shortcut, favorite and artwork.
 
 ## Favorites
 

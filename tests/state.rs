@@ -95,3 +95,17 @@ fn steam_handoffs_keep_tracking_a_live_game_process() {
     assert_eq!(game.observe_with_steam(15_500, false, None), "running");
     assert_eq!(game.observe_with_steam(20_500, false, None), "ended");
 }
+
+#[test]
+fn an_update_reserves_the_launcher_until_install_handoff_finishes() {
+    let sessions = Sessions::default();
+    let first = sessions.start("a").unwrap();
+    assert!(sessions.start_update().is_err());
+    sessions.phase(first, "ended");
+    let update = sessions.start_update().unwrap();
+    assert!(sessions.start("b").is_err());
+    assert!(sessions.start_update().is_err());
+    assert_eq!(sessions.snapshot().phase, "ended");
+    drop(update);
+    assert!(sessions.start("b").is_ok());
+}

@@ -10,13 +10,18 @@ mod native;
 mod session;
 #[cfg(windows)]
 mod shortcut_icons;
+mod updates;
 fn main() {
     use commands::*;
     use tauri::Manager;
     tauri::Builder::default()
         .plugin(
             tauri::plugin::Builder::<_, ()>::new("local-navigation")
-                .js_init_script(format!("window.__POLAR_WINDOWS__ = {};", cfg!(windows)))
+                .js_init_script(format!(
+                    "window.__POLAR_WINDOWS__ = {}; window.__POLAR_VERSION__ = '{}';",
+                    cfg!(windows),
+                    env!("CARGO_PKG_VERSION")
+                ))
                 .on_navigation(|_, url| {
                     matches!(url.scheme(), "http" | "https")
                         && url.host_str() == Some("tauri.localhost")
@@ -50,10 +55,13 @@ fn main() {
             });
             Ok(())
         })
+        .manage(updates::Updates::default())
         .manage(Data::default())
         .manage(polar::session::Sessions::default())
         .invoke_handler(tauri::generate_handler![
             discover,
+            updates::check_update,
+            updates::install_update,
             #[cfg(windows)]
             epic_folders,
             online_cover,

@@ -47,6 +47,8 @@ fn buttons(pad: XINPUT_GAMEPAD) -> u16 {
         & (XINPUT_GAMEPAD_A
             | XINPUT_GAMEPAD_B
             | XINPUT_GAMEPAD_START
+            | XINPUT_GAMEPAD_LEFT_SHOULDER
+            | XINPUT_GAMEPAD_RIGHT_SHOULDER
             | XINPUT_GAMEPAD_DPAD_LEFT
             | XINPUT_GAMEPAD_DPAD_RIGHT
             | XINPUT_GAMEPAD_DPAD_UP
@@ -96,7 +98,7 @@ mod tests {
     #[test]
     fn maps_the_dominant_axis_and_only_launcher_buttons() {
         let mut pad = XINPUT_GAMEPAD {
-            wButtons: XINPUT_GAMEPAD_A | XINPUT_GAMEPAD_RIGHT_SHOULDER,
+            wButtons: XINPUT_GAMEPAD_A | XINPUT_GAMEPAD_Y,
             sThumbLX: 5000,
             sThumbLY: -100,
             ..Default::default()
@@ -107,6 +109,16 @@ mod tests {
         assert_eq!(buttons(pad), XINPUT_GAMEPAD_A | XINPUT_GAMEPAD_DPAD_LEFT);
         pad.sThumbLX = 0;
         assert_eq!(buttons(pad), XINPUT_GAMEPAD_A | XINPUT_GAMEPAD_DPAD_UP);
+    }
+
+    #[test]
+    fn preserves_both_shoulders_for_shelf_paging() {
+        let shoulders = XINPUT_GAMEPAD_LEFT_SHOULDER | XINPUT_GAMEPAD_RIGHT_SHOULDER;
+        let pad = XINPUT_GAMEPAD {
+            wButtons: shoulders,
+            ..Default::default()
+        };
+        assert_eq!(buttons(pad), shoulders);
     }
 
     #[test]
